@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
         self.LoadTasks()
 
         self.Doing = DoingWidget()
-        self.MadeIt = MadeItWidget
+        self.MadeIt = MadeItWidget()
 
         layout.setSpacing(5)
         layout.addWidget(title)
@@ -125,8 +125,11 @@ class ToDoWidget(QWidget):
             data["duration"]
         )
 
-        task.remaining_seconds = data["remaining_seconds"]
-        task.timer_label.setText(task.format_time())
+        task.elapsed_seconds = data["elapsed_seconds"]
+        task.timer_label.setText(task.FormatTime())
+        if task.estimated_seconds > 0:
+            progress = (task.elapsed_seconds / task.estimated_seconds) * 100
+            task.progress.setValue(min(int(progress), 100))
 
         self.tasks.append(task)
 
@@ -160,8 +163,8 @@ class TaskWidget(QWidget):
 
     def __init__(self, TaskName, TaskDuration):
         super().__init__()
-        self.total_seconds = TaskDuration * 60
-        self.remaining_seconds = self.total_seconds
+        self.estimated_seconds = TaskDuration * 60
+        self.elapsed_seconds = 0
         self.timer_running = False
 
         self.timer = QTimer()
@@ -197,7 +200,7 @@ class TaskWidget(QWidget):
 
 
         self.timer_label = QLabel()
-        self.timer_label.setText(self.format_time())
+        self.timer_label.setText(self.FormatTime())
 
 
         self.subtask_progress = QProgressBar()
@@ -232,9 +235,6 @@ class TaskWidget(QWidget):
         layout.addLayout(buttons_layout)
 
     def ToggleTimer(self):
-        if self.remaining_seconds <= 0:
-            return
-
         if self.timer.isActive():
             self.timer.stop()
             self.timer_running = False
@@ -246,27 +246,24 @@ class TaskWidget(QWidget):
             self.finish_button.setEnabled(True)
 
     def UpdateTimer(self):
-        self.remaining_seconds -= 1
-        if self.remaining_seconds <= 0:
-            self.FinishTask()
-            return
+        self.elapsed_seconds += 1
 
-        progress = (1-self.remaining_seconds/self.total_seconds) * 100
-        self.progress.setValue(int(progress))
+        if self.estimated_seconds > 0:
+            progress = (self.elapsed_seconds/self.estimated_seconds) * 100
+            self.progress.setValue(min(int(progress),100))
         
-        self.timer_label.setText(self.format_time())
+        self.timer_label.setText(self.FormatTime())
 
-    def format_time(self):
-        minutes = self.remaining_seconds // 60
-        seconds = self.remaining_seconds % 60
+    def FormatTime(self):
+        minutes = self.elapsed_seconds // 60
+        seconds = self.elapsed_seconds % 60
 
         return f"{minutes:02d}:{seconds:02d}"
 
     def FinishTask(self):
         self.timer.stop()
         self.timer_running = False
-        self.remaining_seconds = 0
-        self.timer_label.setText(self.format_time())
+        self.timer_label.setText(self.FormatTime())
         self.progress.setValue(100)
         self.init_button.setText("Terminado")
         self.init_button.setEnabled(False)
@@ -314,7 +311,7 @@ class TaskWidget(QWidget):
         return {
             "name": self.name_label.text(),
             "duration": self.duration,
-            "remaining_seconds": self.remaining_seconds,
+            "elapsed_seconds": self.elapsed_seconds,
             "timer_running": self.timer_running,
             "subtasks": [
                 {
