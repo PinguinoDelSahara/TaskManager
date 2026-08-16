@@ -1,0 +1,123 @@
+version 1 - base y organizacion
+
+[] configuracion para descansos
+[] cambiar que sea temporizador por cronometro
+[] que en los ajustes este el tiempo trabajado total
+[] recordatorios cada hora sin pausa
+[] que se puedan arrastrar a donde quieras
+[] que los objetivos principales les tengas que dar a un coso especifico para que salgan las subtareas
+[] cuando inicies el trabajo se abra otra pestaña que solo sea el cronometro y los objetivos/subobjetivos
+[] sistema de prioridades manuales para que el primero sea el que se este haciendo
+[] cuando le des a la checkbox pase directamente a hecho
+[] mini descripciones al lado
+[] auto mover a doing al iniciar cronometro
+[] contador de subtareas
+[] ordenar por tiempo estimado
+[] bloqueo de iniciar otra tarea mientras no se acabe esa
+[] modo siguiente tarea
+[] modo concentracion
+[] atajos
+[] temas claro y oscuro
+
+version 2 - organizacion avanzada
+
+[] sistema de etiquetas para tareas
+[] filtro por etiquetas
+[] buscar por nombre
+[] añadir fechas de entrega
+[] mostrar cuanto falta para fecha limite
+[] ordenar por nombre, duracion, prioridad o fecha de entrega
+[] tareas recurrentes
+[] subtareas en subtareas
+[] dependencias de tareas
+[] adjuntar archivos en cada tarea
+[] añadir enlaces a tarea
+[] tiempo estimado vs tiempo temporizado
+[] crear carpetas con proyectos
+[] vista en arbol
+[] vista de cosas que entregar en dia, semana, mes, año
+[] ordenar entre obligatorias, opcionales y urgentes, y dentro de cada una por tiempo estimado
+
+version 3 - tiempo y estadisticas
+
+[] apartado diferente para cronometrar en que haces en tu dia
+[] estadisticas
+[] grafica de horas trabajadas por dia
+[] grafica de tiempo por categoria
+[] record de tiempo trabajado, dormido, etc
+[] rachas de dias trabajando
+[] objetivo diario de trabajo
+[] porcentaje de objetivo diario completado
+[] resumen al terminar el dia
+[] resumen al terminar una tarea
+[] exportar estadisticas
+[] tiempo total por tarea
+[] comparacion entre tiempo estimado y tiempo real
+
+version 4 - gamificacion y personalizacion
+
+[] sistema de xp y niveles
+[] logros
+[] sonidos
+[] widget para escritorio de windows
+[] alarmas a alguna hora
+[] cronometros independientes
+[] que las alarmas aparezcan en windows
+[] pausado automatico cuando el pc entra en suspension
+
+version 5 - seguridad y datos
+
+[] copias de seguridad
+[] recuperacion de copias
+[] exportar e importar datos
+[] sistema para recuperar datos si se corrompe el archivo
+[] guardado automatico
+[] historial de cambios
+
+version 6 - calendario y planificacion
+
+[] integracion con calendario windows
+[] planificacion diaria
+[] vista de agenda
+[] tareas programadas para una hora concreta
+[] avisos antes de una fecha de entrega
+[] organizacion automatica de tareas segun prioridad y tiempo disponible
+
+version 7 - windows y distribucion
+
+[] crear pagina en github
+[] documentacion del proyecto
+[] convertirlo en exe
+[] instalador
+[] version portable
+[] actualizaciones
+[] widget de escritorio mejorado
+
+version 8 - movil
+
+[] hacer un port a movil
+[] cuenta
+[] sincronizacion entre pc y movil
+[] sincronizacion con github
+[] mismos datos en todos los dispositivos
+[] notificaciones en movil
+
+version 9 - online y social
+
+[] tareas colaborativas
+[] compartir proyectos
+[] compartir tareas
+[] sincronizacion online
+[] cuenta de usuario
+[] sistema de servidores/backend
+
+version 10 - pulido final
+
+[] mejorar interfaz
+[] animaciones
+[] personalizacion avanzada
+[] optimizacion
+[] corregir bugs
+[] mejorar rendimiento
+[] pruebas completas
+[] preparar lanzamiento oficial
