@@ -1,6 +1,6 @@
 version 1 - base y organizacion
 
-[] configuracion para descansos
+[X] configuracion para descansos
 [X] cambiar que sea temporizador por cronometro
 [] que en los descansos aparezca que has echo
 [] que espere confirmacion del descanso antes de empezar (y que si te pasas un minuto te añada una "infraccion" que se vera desde ajustes)
