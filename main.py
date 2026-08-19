@@ -1,12 +1,18 @@
 import sys
 import json
-from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QPushButton, QGridLayout,QMainWindow, QProgressBar , QCheckBox, QHBoxLayout, QDialog, QLineEdit, QSpinBox
-from PySide6.QtCore import Signal, QTimer
+from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QPushButton,QMainWindow, QProgressBar , QCheckBox, QHBoxLayout, QDialog, QLineEdit, QSpinBox, QMenu
+from PySide6.QtCore import Signal, QTimer,Qt
 
 class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
+
+        self.worked_seconds = 0
+        self.short_break_count = 0
+        self.active_task = None
+        self.break_requested = False
+        self.config = self.LoadConfig()
 
         self.setWindowTitle("TaskManager")
         self.resize(800,600)
@@ -18,14 +24,31 @@ class MainWindow(QMainWindow):
         central_Widget.setLayout(layout)
         button = QPushButton("Añadir tarea")
 
+        menu_button = QPushButton("⋮")
+        menu_button.setFixedSize(35,35)
+
+        self.menu = QMenu(self)
+
+        config_action = self.menu.addAction("Configuracion")
+        config_action.triggered.connect(self.OpenConfig)
+
+        menu_button.clicked.connect(lambda: self.menu.exec(menu_button.mapToGlobal(menu_button.rect().bottomLeft())))
+
+
+        top_layout = QHBoxLayout()
+        top_layout.addStretch()
+        top_layout.addWidget(menu_button)
+
+
         title = QLabel("Tareas:")
 
-        self.ToDo = ToDoWidget()
+        self.ToDo = ToDoWidget(self.config, self)
         self.LoadTasks()
 
         self.Doing = DoingWidget()
         self.MadeIt = MadeItWidget()
 
+        layout.addLayout(top_layout)
         layout.setSpacing(5)
         layout.addWidget(title)
         layout.addWidget(self.ToDo)
@@ -69,13 +92,84 @@ class MainWindow(QMainWindow):
         for task_data in data:
             self.ToDo.AddTaskFromData(task_data)
 
+    def OpenConfig(self):
+        dialog = ConfigDialog()
+        dialog.exec()
+
+    def LoadConfig(self):
+            try:
+                with open("config.json", "r", encoding="utf-8") as file:
+                    return json.load(file)
+
+            except FileNotFoundError:
+                return {
+                    "breaks_enabled": True,
+                    "short_break_every": 25,
+                    "short_break": 5,
+                    "long_break": 15,
+                    "long_break_every": 5
+                }
+
+    def AddWorkedTime(self,seconds):
+        if not self.config["breaks_enabled"]:
+            return
+
+        if self.break_requested:
+            return
+
+        self.worked_seconds += seconds
+
+        short_break_seconds = self.config["short_break_every"] *60
+
+        if self.worked_seconds >= short_break_seconds:
+            self.worked_seconds = 0
+            self.break_requested = True
+
+            if self.active_task is not None:
+                self.active_task.ToggleTimer()
+
+            self.StartBreak()
+
+    def StartBreak(self):
+        self.short_break_count +=1
+
+        short_breaks_remaining = (self.config["long_break_every"] - self.short_break_count)
+
+        if self.short_break_count >= self.config["long_break_every"]:
+            self.short_break_count = 0
+            minutes = self.config["long_break"]
+            long_break = True
+        else:
+            minutes = self.config["short_breaks"]
+            long_break = False
+
+        QApplication.beep()
+
+        self.break_window = BreakDialog(
+            minutes,
+            long_break,
+            self.EndBreak,
+            short_breaks_remaining
+        )
+        self.break_window.exec()
+
+    def SetActiveTask(self, task):
+        self.active_task = task
+
+    def EndBreak(self):
+        self.break_requested = False
+
+        if self.active_task is not None:
+            self.active_task.ToggleTimer()
 
 class ToDoWidget(QWidget):
 
-    def __init__(self):
+    def __init__(self,config, main_window):
         super().__init__()
 
         self.tasks = []
+        self.config = config
+        self.main_window = main_window
 
         self.layout = QVBoxLayout()
         self.setLayout(self.layout)
@@ -88,7 +182,9 @@ class ToDoWidget(QWidget):
         self.layout.addStretch()
 
     def AddTask(self, Name, Time):
-        task = TaskWidget(Name,Time) 
+        task = TaskWidget(Name,Time, self.config)
+        task.timer_running_changed.connect(self.main_window.SetActiveTask)
+        task.worked_time.connect(self.main_window.AddWorkedTime)
         self.tasks.append(task)
         task.delete_requested.connect( lambda: self.RemoveTask(task))
         task.edit_requested.connect(lambda: self.EditTask(task))
@@ -122,8 +218,10 @@ class ToDoWidget(QWidget):
     def AddTaskFromData(self,data):
         task = TaskWidget(
             data["name"],
-            data["duration"]
+            data["duration"],
+            self.config
         )
+        task.worked_time.connect(self.main_window.AddWorkedTime)
 
         task.elapsed_seconds = data["elapsed_seconds"]
         task.timer_label.setText(task.FormatTime())
@@ -160,9 +258,12 @@ class MadeItWidget(QWidget):
 class TaskWidget(QWidget):
     delete_requested = Signal()
     edit_requested = Signal()
+    worked_time = Signal(int)
+    timer_running_changed = Signal(object)
 
-    def __init__(self, TaskName, TaskDuration):
+    def __init__(self, TaskName, TaskDuration, config):
         super().__init__()
+        self.config = config
         self.estimated_seconds = TaskDuration * 60
         self.elapsed_seconds = 0
         self.timer_running = False
@@ -239,19 +340,21 @@ class TaskWidget(QWidget):
             self.timer.stop()
             self.timer_running = False
             self.init_button.setText("Reanudar")
+            self.timer_running_changed.emit(None)
         else:
             self.timer.start(1000)
             self.timer_running = True
             self.init_button.setText("Parar")
             self.finish_button.setEnabled(True)
+            self.timer_running_changed.emit(self)
 
     def UpdateTimer(self):
         self.elapsed_seconds += 1
+        self.worked_time.emit(1)
 
         if self.estimated_seconds > 0:
             progress = (self.elapsed_seconds/self.estimated_seconds) * 100
             self.progress.setValue(min(int(progress),100))
-        
         self.timer_label.setText(self.FormatTime())
 
     def FormatTime(self):
@@ -443,6 +546,173 @@ class SubTaskDialog(QDialog):
         button.clicked.connect(self.accept)
 
         self.setLayout(layout)
+
+
+class ConfigDialog(QDialog):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("Configuracion")
+        self.resize(300,250)
+
+        layout = QVBoxLayout()
+
+        self.breaks_enabled = QCheckBox("Activar descansos")
+        self.breaks_enabled.setChecked(True)
+
+        self.short_break_every = QSpinBox()
+        self.short_break_every.setRange(1, 1440)
+        self.short_break_every.setValue(25)
+        self.short_break_every.setSuffix(" minutos")
+
+        self.short_break = QSpinBox()
+        self.short_break.setRange(1,60)
+        self.short_break.setValue(5)
+        self.short_break.setSuffix(" minutos")
+
+        self.long_break = QSpinBox()
+        self.long_break.setRange(1,120)
+        self.long_break.setValue(15)
+        self.long_break.setSuffix(" minutos")
+
+        self.long_break_every = QSpinBox()
+        self.long_break_every.setRange(1,20)
+        self.long_break_every.setValue(5)
+        self.long_break_every.setSuffix(" descansos cortos")
+
+        try:
+            with open("config.json", "r", encoding="utf-8") as file:
+                data = json.load(file)
+
+            self.breaks_enabled.setChecked(data.get("breaks_enabled",True))
+            self.short_break_every.setValue(data.get("short_break_every",25))
+            self.short_break.setValue(data.get("short_break",5))
+            self.long_break.setValue(data.get("long_break",15))
+            self.long_break_every.setValue(data.get("long_break_every",4))
+        except FileNotFoundError:
+            pass
+
+        save_button = QPushButton("Guardar")
+        save_button.clicked.connect(self.SaveConfig)
+
+
+        layout.addWidget(self.breaks_enabled)
+
+        layout.addWidget(QLabel("Descanso corto cada:"))
+        layout.addWidget(self.short_break_every)
+
+        layout.addWidget(QLabel("Descanso corto:"))
+        layout.addWidget(self.short_break)
+
+        layout.addWidget(QLabel("Descanso largo:"))
+        layout.addWidget(self.long_break)
+
+        layout.addWidget(QLabel("Descanso largo cada:"))
+        layout.addWidget(self.long_break_every)
+
+        layout.addWidget(save_button)
+
+        self.setLayout(layout)
+
+    def SaveConfig(self):
+        data = {
+            "breaks_enabled": self.breaks_enabled.isChecked(),
+            "short_break_every": self.short_break_every.value(),
+            "short_break": self.short_break.value(),
+            "long_break": self.long_break.value(),
+            "long_break_every": self.long_break_every.value()
+        }
+
+        with open("config.json", "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4)
+        self.accept()
+
+class BreakDialog(QDialog):
+    def __init__(self, minutes, long_break, end_break, short_breaks_remaining):
+        super().__init__()
+
+        self.end_break = end_break
+        self.remaining_seconds = minutes *60
+        self.timer_running = True
+
+        if long_break:
+            self.setWindowTitle("Descanso largo")
+            title = "Felicidades: has llegado al descanso largo vivo"
+        else:
+            self.setWindowTitle("Descanso")
+            title = "Descanso"
+
+        layout = QVBoxLayout()
+
+
+        self.title_label = QLabel(title)
+
+        self.title_label.setAlignment(Qt.AlignCenter)
+
+
+        remaining_text = (f"Quedan {short_breaks_remaining} " f"descansos para el descanso largo")
+
+        self.remaining_label = QLabel(remaining_text)
+
+
+        self.timer_label = QLabel(self.FormatTime())
+        self.timer_label.setAlignment(Qt.AlignCenter)
+
+        self.pause_button = QPushButton("Pausar")
+        self.pause_button.clicked.connect(self.TogglePause)
+
+        self.skip_button = QPushButton("Saltar descanso")
+        self.skip_button.clicked.connect(self.SkipBreak)
+
+
+        layout.addWidget(self.title_label)
+        if not long_break:
+            layout.addWidget(self.remaining_label)
+        layout.addWidget(self.timer_label)
+        layout.addWidget(self.pause_button)
+        layout.addWidget(self.skip_button)
+
+        self.setLayout(layout)
+
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.UpdateTimer)
+        self.timer.start(1000)
+        
+    def FormatTime(self):
+        minutes = self.remaining_seconds // 60
+        seconds = self.remaining_seconds % 60
+
+        return f"{minutes:02d}:{seconds:02d}"
+
+
+    def UpdateTimer(self):
+        if not self.timer_running:
+            return
+
+        self.remaining_seconds -= 1
+        self.timer_label.setText(self.FormatTime())
+
+        if self.remaining_seconds <= 0:
+            self.EndBreak()
+
+
+    def TogglePause(self):
+        self.timer_running = not self.timer_running
+
+        if self.timer_running:
+            self.pause_button.setText("Pausar")
+        else:
+            self.pause_button.setText("Reanudar")
+
+
+    def SkipBreak(self):
+        self.EndBreak()
+
+
+    def EndBreak(self):
+        self.timer.stop()
+        self.end_break()
+        self.accept()
 
 app = QApplication(sys.argv)
 
