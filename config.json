@@ -1,0 +1,8 @@
+{
+    "breaks_enabled": true,
+    "short_break_every": 25,
+    "short_break": 5,
+    "long_break": 15,
+    "long_break_every": 5,
+    "worked_seconds_total": 90234
+}

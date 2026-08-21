@@ -2,11 +2,11 @@ version 1 - base y organizacion
 
 [X] configuracion para descansos
 [X] cambiar que sea temporizador por cronometro
+[X] que en los ajustes este el tiempo trabajado total
 [] que en los descansos aparezca que has echo
 [] que espere confirmacion del descanso antes de empezar (y que si te pasas un minuto te añada una "infraccion" que se vera desde ajustes)
-[] que en los ajustes este el tiempo trabajado total
 [] recordatorios cada hora sin pausa
-[] que se puedan arrastrar a donde quieras
+[] que se puedan arrastrar a donde quieras (por hacer, echo)
 [] que los objetivos principales les tengas que dar a un coso especifico para que salgan las subtareas
 [] cuando inicies el trabajo se abra otra pestaña que solo sea el cronometro y los objetivos/subobjetivos
 [] sistema de prioridades manuales para que el primero sea el que se este haciendo

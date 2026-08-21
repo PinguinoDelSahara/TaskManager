@@ -13,6 +13,8 @@ class MainWindow(QMainWindow):
         self.active_task = None
         self.break_requested = False
         self.config = self.LoadConfig()
+        if "worked_seconds_total" not in self.config:
+            self.config["worked_seconds_total"] = 0
 
         self.setWindowTitle("TaskManager")
         self.resize(800,600)
@@ -93,7 +95,7 @@ class MainWindow(QMainWindow):
             self.ToDo.AddTaskFromData(task_data)
 
     def OpenConfig(self):
-        dialog = ConfigDialog()
+        dialog = ConfigDialog(self.config)
         dialog.exec()
 
     def LoadConfig(self):
@@ -107,7 +109,8 @@ class MainWindow(QMainWindow):
                     "short_break_every": 25,
                     "short_break": 5,
                     "long_break": 15,
-                    "long_break_every": 5
+                    "long_break_every": 5,
+                    "worked_seconds_total": 0
                 }
 
     def AddWorkedTime(self,seconds):
@@ -118,6 +121,8 @@ class MainWindow(QMainWindow):
             return
 
         self.worked_seconds += seconds
+        self.config["worked_seconds_total"] += seconds
+        self.SaveConfig()
 
         short_break_seconds = self.config["short_break_every"] *60
 
@@ -161,6 +166,10 @@ class MainWindow(QMainWindow):
 
         if self.active_task is not None:
             self.active_task.ToggleTimer()
+
+    def SaveConfig(self):
+        with open("config.json", "w", encoding="utf-8") as file:
+            json.dump(self.config, file, indent=4, ensure_ascii=False)
 
 class ToDoWidget(QWidget):
 
@@ -549,13 +558,19 @@ class SubTaskDialog(QDialog):
 
 
 class ConfigDialog(QDialog):
-    def __init__(self):
+    def __init__(self, config):
         super().__init__()
+
+        self.config = config
 
         self.setWindowTitle("Configuracion")
         self.resize(300,250)
 
         layout = QVBoxLayout()
+
+
+        self.worked_time_label = QLabel()
+        self.UpdateWorkedTimeLabel()
 
         self.breaks_enabled = QCheckBox("Activar descansos")
         self.breaks_enabled.setChecked(True)
@@ -596,6 +611,8 @@ class ConfigDialog(QDialog):
         save_button.clicked.connect(self.SaveConfig)
 
 
+        layout.addWidget(self.worked_time_label)
+
         layout.addWidget(self.breaks_enabled)
 
         layout.addWidget(QLabel("Descanso corto cada:"))
@@ -626,6 +643,14 @@ class ConfigDialog(QDialog):
         with open("config.json", "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
         self.accept()
+
+    def UpdateWorkedTimeLabel(self):
+        seconds = self.config["worked_seconds_total"]
+
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+
+        self.worked_time_label.setText(f"Tiempo trabajado total: {hours} h { minutes} min")
 
 class BreakDialog(QDialog):
     def __init__(self, minutes, long_break, end_break, short_breaks_remaining):
